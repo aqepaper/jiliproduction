@@ -384,9 +384,18 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
               <input class="form-input" id="fCustomer" placeholder="顧客姓名" autocomplete="off">
             </div>
             <div>
-              <label class="form-label">備註</label>
-              <input class="form-input" id="fNote" placeholder="取貨方式等">
+              <label class="form-label">取貨方式</label>
+              <select class="form-select" id="fPickup">
+                <option value="自取">自取</option>
+                <option value="超商">超商</option>
+                <option value="郵局">郵局</option>
+                <option value="貨運">貨運</option>
+              </select>
             </div>
+          </div>
+          <div style="margin-top:12px">
+            <label class="form-label">備註</label>
+            <input class="form-input" id="fNote" placeholder="備註">
           </div>
         </div>
       </div>
@@ -814,7 +823,7 @@ function renderSchedule(){
         </div>
         <div style="flex:1;min-width:0">
           <div style="font-size:0.88rem;font-weight:700;color:var(--ink)">${o.customer||'—'}</div>
-          <div style="font-family:var(--mono);font-size:0.62rem;color:var(--ink3)">${o.id} · ${fmtDate(o.createdAt)}</div>
+          <div style="font-family:var(--mono);font-size:0.62rem;color:var(--ink3)">${o.id} · ${fmtDate(o.createdAt)}${o.pickup?' · 🚚'+o.pickup:''}</div>
         </div>
         <div style="text-align:right;flex-shrink:0">
           <div style="font-family:var(--mono);font-size:0.82rem;font-weight:500;color:var(--green)">${o.totalQty||0} 件</div>
@@ -844,7 +853,7 @@ function renderOrderCards(listId, emptyId, list, showSelect, showStatus){
       <div class="order-card-head" onclick="toggleCardOpen('oc-${o.id}')">
         <div class="order-meta">
           <div class="order-customer">${o.customer||'—'} ${showStatus?(STATUS_BADGE[o.status]||''):''}</div>
-          <div class="order-id-line">${o.id} · ${fmtDate(o.createdAt)}${o.batchId?' · '+o.batchId:''}</div>
+          <div class="order-id-line">${o.id} · ${fmtDate(o.createdAt)}${o.pickup?' · 🚚'+o.pickup:''}${o.batchId?' · '+o.batchId:''}</div>
         </div>
         <div class="order-right">
           <div class="order-amt" style="font-size:0.88rem;color:var(--green)">${o.totalQty||0} 件</div>
@@ -944,17 +953,19 @@ async function submitOrder(){
   const totalQty=its.reduce((s,i)=>s+i.qty,0);
   const totalAmt=its.reduce((s,i)=>s+i.qty*i.price,0);
   const note=document.getElementById('fNote').value.trim();
+  const pickup=document.getElementById('fPickup').value;
   const now=new Date().toISOString();
-  const newOrder={id,createdAt:now,customer,note,totalQty,totalAmt,status:'待排程',batchId:''};
+  const newOrder={id,createdAt:now,customer,note,pickup,totalQty,totalAmt,status:'待排程',batchId:''};
   orders.push(newOrder);
   its.forEach(i=>orderItems.push({...i,orderId:id}));
   saveLocal(); renderAll();
   document.getElementById('fCustomer').value='';
   document.getElementById('fNote').value='';
+  document.getElementById('fPickup').value='自取';
   document.getElementById('itemRows').innerHTML='';
   rowCounter=0; addItemRow(); calcTotals();
   toast('訂單 '+id+' 已建立 ✓');
-  gasPost({action:'createOrder',order:{id,customer,note,totalQty,totalAmt,items:its}});
+  gasPost({action:'createOrder',order:{id,customer,note,pickup,totalQty,totalAmt,items:its}});
 }
 
 // ═══════════════════════════════════════════
